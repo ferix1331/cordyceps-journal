@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ژورنال کشت</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#2f6b4f"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f2f5f1;--fg:#1c2723;--mut:#68766f;--card:#fff;--bd:#d5ddd6;--ac:#2f6b4f;--on:#fff;--dg:#b3402f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111714;--fg:#e6eee9;--mut:#93a39b;--card:#1a221e;--bd:#2f3c36;--ac:#6fcf9c;--on:#0e1a14;--dg:#ee8b7a}}
+:root[data-theme="dark"]{--bg:#111714;--fg:#e6eee9;--mut:#93a39b;--card:#1a221e;--bd:#2f3c36;--ac:#6fcf9c;--on:#0e1a14;--dg:#ee8b7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 Vazirmatn,Tahoma,system-ui,sans-serif}
+#app{max-width:640px;margin:auto;padding:1rem 1rem 6rem}
+h1{font-size:1.5rem;margin:.4rem 0}h1 small{color:var(--mut);font-weight:400;font-size:1rem}
+h2{font-size:1.05rem;margin:1.4rem 0 .4rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:.7rem .9rem;margin:.5rem 0}
+.mut{color:var(--mut);font-size:.85rem}.pre{white-space:pre-wrap}
+label{display:block;margin:.7rem 0 .2rem;color:var(--mut);font-size:.85rem}
+input,select,textarea{width:100%;padding:.6rem;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--fg);font:inherit}
+textarea{min-height:70px}
+button{padding:.55rem 1rem;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg);font:inherit;margin:.3rem 0 .3rem .3rem;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.pri{background:var(--ac);color:var(--on);border-color:var(--ac)}.dng{color:var(--dg)}.sm{padding:.25rem .7rem;font-size:.85rem}
+.row{display:flex;gap:.4rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.bar{height:8px;background:var(--ac);border-radius:4px;margin-top:.3rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:.4rem;border-bottom:1px solid var(--bd);text-align:right}
+.wrap{overflow-x:auto}.ph{display:inline-block;margin:.3rem .3rem 0 0;text-align:center}.ph img{width:96px;height:96px;object-fit:cover;border-radius:8px;display:block;cursor:zoom-in}.ph img.big{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:9;border-radius:0;cursor:zoom-out}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;margin:0;border:0;border-radius:0;padding:.9rem .2rem;background:none;color:var(--mut)}
+nav button.on{color:var(--ac);font-weight:700;box-shadow:inset 0 3px 0 var(--ac)}
+</style></head><body><div id="app"></div>
+<script>
+const ld=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9),today=()=>ld(Date.now());
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const def=()=>({cats:[{id:'cu',name:'کالچر / نژاد'},{id:'gr',name:'غله'},{id:'li',name:'مایع مغذی'},{id:'ve',name:'ظرف'}],presets:[],
+jf:[{id:'moi',name:'رطوبت بستر (٪)',type:'number'},{id:'wt',name:'وزن اولیه (g)',type:'number'},{id:'ph',name:'pH',type:'number'}],
+lf:[{id:'cov',name:'پوشش میسیلیوم (٪)',type:'number'},{id:'sc',name:'نمره (۱ تا ۱۰)',type:'number'},{id:'tmp',name:'دما (°C)',type:'number'},{id:'yl',name:'وزن محصول (g)',type:'number'},{id:'ct',name:'آلودگی',type:'text'}],jars:[]});
+let S,V={t:'list'};
+try{S=JSON.parse(localStorage.getItem('jr')||'null')}catch(e){S=null}
+if(!S)S=def();
+if(!S.jf.some(f=>f.id=='gw')){const i=Math.max(0,S.jf.findIndex(f=>f.id=='moi'));S.jf.splice(i,0,{id:'gw',name:'وزن غله خشک (g)',type:'number'},{id:'lq',name:'حجم مایع (ml)',type:'number'});const w=S.jf.find(f=>f.id=='wt');if(w&&w.name=='وزن اولیه (g)')w.name='وزن شیشه قبل اتوکلاو (g)';if(!S.jf.some(f=>f.id=='wa'))S.jf.push({id:'wa',name:'وزن شیشه بعد اتوکلاو (g)',type:'number'})}
+function calcM(){const g=parseFloat($('#j_gw')&&$('#j_gw').value),l=parseFloat($('#j_lq')&&$('#j_lq').value),m=$('#j_moi');if(m&&g>0&&l>=0)m.value=Math.round(l/(g+l)*1000)/10}
+const save=()=>{try{localStorage.setItem('jr',JSON.stringify(S))}catch(e){}};
+const pr=id=>S.presets.find(p=>p.id==id)||{},pn=id=>pr(id).name||'';
+const dsince=d=>Math.max(0,Math.round((new Date(today())-new Date(d))/864e5));
+const selTxt=j=>S.cats.map(c=>pn(j.sel[c.id])).filter(Boolean).join(' · ');
+const lastLog=j=>j.logs[j.logs.length-1];
+const logTxt=l=>l.d+': '+S.lf.filter(f=>l.vals[f.id]!==''&&l.vals[f.id]!=null).map(f=>f.name.split(' (')[0]+' '+l.vals[f.id]).join('، ');
+const inp=(f,v,p)=>`<label>${esc(f.name)}<input id="${p+f.id}" type="${f.type=='number'?'number':'text'}" step="any" inputmode="${f.type=='number'?'decimal':'text'}" value="${esc(v)}" ${f.id=='gw'||f.id=='lq'?'oninput="calcM()"':''}></label>`;
+const rd=(fs,p)=>{const o={};fs.forEach(f=>o[f.id]=document.getElementById(p+f.id).value.trim());return o};
+const nextCode=()=>{const n=S.jars.map(j=>parseInt(j.code)).filter(x=>!isNaN(x));return String((n.length?Math.max(...n):0)+1).padStart(2,'0')};
+const P={};let DB;
+const idb=()=>DB||(DB=new Promise((ok,no)=>{const r=indexedDB.open('jrp',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'}).createIndex('jar','jar');r.onsuccess=()=>ok(r.result);r.onerror=()=>no()}));
+const pdo=(m,f)=>idb().then(d=>new Promise((ok,no)=>{const t=d.transaction('p',m),q=f(t.objectStore('p'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no()}));
+const shrink=file=>new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.75))};im.onerror=no;im.src=u});
+async function addPh(jar,el){for(const f of el.files){try{const t=f.lastModified||Date.now(),u=await shrink(f);await pdo('readwrite',s=>s.put({id:uid(),jar,d:ld(t),t,u}))}catch(e){}}el.value='';loadPh(jar)}
+async function loadPh(id){try{P[id]=(await pdo('readonly',s=>s.index('jar').getAll(id))||[]).sort((a,b)=>a.t-b.t)}catch(e){P[id]=P[id]||[]}const g=$('#gal');if(g&&V.t=='jar'&&V.id==id)g.innerHTML=gal(id)}
+async function delPh(a){const[j,p]=a.split('|');try{await pdo('readwrite',s=>s.delete(p))}catch(e){}loadPh(j)}
+function gal(id){const a=P[id]||[],j=S.jars.find(x=>x.id==id);if(!a.length)return '<p class="mut">هنوز عکسی نیست.</p>';const G={};a.forEach(p=>(G[p.d]=G[p.d]||[]).push(p));
+return Object.keys(G).sort().reverse().map(d=>`<div class="card"><b>${d}</b> <span class="mut">روز ${Math.round((new Date(d)-new Date(j.date))/864e5)}</span><div>${G[d].map(p=>`<span class="ph"><img src="${p.u}" onclick="this.classList.toggle('big')"><button class="dng sm" onclick="ask(this,'delPh','${id}|${p.id}')">حذف</button></span>`).join('')}</div></div>`).join('')}
+function draw(){$('#app').innerHTML=({list:vList,jar:vJar,form:vForm,presets:vPre,cmp:vCmp,set:vSet})[V.t]()+nav()}
+function go(t,x){V=Object.assign({t},x||{});draw();scrollTo(0,0);if(V.t=='jar')loadPh(V.id)}
+function nav(){const T=[['list','شیشه‌ها'],['presets','پیش‌فرض‌ها'],['cmp','مقایسه'],['set','تنظیمات']];
+return '<nav>'+T.map(t=>`<button class="${V.t==t[0]||((V.t=='jar'||V.t=='form')&&t[0]=='list')?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('')+'</nav>'}
+function ask(b,fn,a){if(b.dataset.s)window[fn](a);else{b.dataset.s=1;b.textContent='مطمئنی؟'}}
+
+function vList(){const q=(V.q||'').toLowerCase();
+const js=S.jars.filter(j=>!q||(j.code+selTxt(j)).toLowerCase().includes(q));
+return `<h1>شیشه‌ها <small>${S.jars.length}</small></h1><button class="pri" onclick="go('form',{id:''})">+ شیشه جدید</button>
+<input placeholder="جستجو" value="${esc(V.q||'')}" onchange="V.q=this.value;draw()">`+
+(js.map(j=>{const l=lastLog(j);return `<div class="card" onclick="go('jar',{id:'${j.id}'})"><b>${esc(j.code)}</b> <span class="mut">${dsince(j.date)} روز</span><div class="mut">${esc(selTxt(j))}</div>${l?`<div class="mut">${esc(logTxt(l))}</div>`:''}</div>`}).join('')||'<p class="mut">هنوز شیشه‌ای ثبت نشده. اول در «پیش‌فرض‌ها» کالچر، غله و مایع‌هات رو بساز، بعد شیشه اضافه کن.</p>')}
+
+function vForm(){const j=V.id?S.jars.find(x=>x.id==V.id):(V.pre||{code:nextCode(),date:today(),sel:{},vals:{},note:''});
+return `<h1>${V.id?'ویرایش شیشه':'شیشه جدید'}</h1><label>کد شیشه<input id="fc" value="${esc(j.code)}"></label><label>تاریخ تلقیح<input id="fd" type="date" value="${j.date}"></label>`+
+S.cats.map(c=>`<label>${esc(c.name)}<select id="s_${c.id}"><option value="">—</option>${S.presets.filter(p=>p.cat==c.id).map(p=>`<option value="${p.id}" ${j.sel[c.id]==p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`).join('')+
+S.jf.map(f=>inp(f,j.vals[f.id],'j_')).join('')+
+`<label>یادداشت<textarea id="fn">${esc(j.note)}</textarea></label><button class="pri" onclick="saveJar('${V.id||''}')">ذخیره</button><button onclick="go('${V.id?'jar':'list'}',{id:'${V.id||''}'})">انصراف</button>`}
+function saveJar(id){const code=$('#fc').value.trim();if(!code){$('#fc').focus();return}
+const sel={};S.cats.forEach(c=>sel[c.id]=$('#s_'+c.id).value);
+const o={code,date:$('#fd').value||today(),sel,vals:rd(S.jf,'j_'),note:$('#fn').value};
+if(id){Object.assign(S.jars.find(x=>x.id==id),o)}else{id=uid();S.jars.push(Object.assign({id,logs:[]},o))}
+save();go('jar',{id})}
+
+function vJar(){const j=S.jars.find(x=>x.id==V.id);if(!j){V={t:'list'};return vList()}
+return `<button onclick="go('list')">‹ بازگشت</button><h1>${esc(j.code)}</h1><div class="mut">تلقیح: ${j.date} · ${dsince(j.date)} روز پیش</div>
+<div class="card">${S.cats.filter(c=>j.sel[c.id]).map(c=>`<div><span class="mut">${esc(c.name)}:</span> ${esc(pn(j.sel[c.id]))}<div class="mut pre">${esc(pr(j.sel[c.id]).note)}</div></div>`).join('')}
+${S.jf.filter(f=>j.vals[f.id]).map(f=>`<div><span class="mut">${esc(f.name)}:</span> ${esc(j.vals[f.id])}</div>`).join('')}${j.note?`<div class="pre mut">${esc(j.note)}</div>`:''}</div>
+<div><button onclick="go('form',{id:'${j.id}'})">ویرایش</button><button onclick="copyJar('${j.id}')">کپی برای شیشه جدید</button><button class="dng" onclick="ask(this,'delJar','${j.id}')">حذف</button></div>
+<h2>ثبت جدید</h2><div class="card"><label>تاریخ<input id="ld" type="date" value="${today()}"></label>${S.lf.map(f=>inp(f,'','l_')).join('')}
+<label>یادداشت<textarea id="ln"></textarea></label><button class="pri" onclick="addLog('${j.id}')">افزودن ثبت</button></div>
+<h2>عکس‌ها</h2><button class="pri" onclick="this.nextElementSibling.click()">+ افزودن عکس</button><input type="file" accept="image/*" multiple hidden onchange="addPh('${j.id}',this)"><div class="mut">تاریخ هر عکس خودکار ثبت می‌شه.</div><div id="gal">${gal(j.id)}</div>
+<h2>تاریخچه</h2>`+([...j.logs].reverse().map(l=>`<div class="card"><div class="row"><b>${l.d}</b><button class="dng sm" onclick="ask(this,'delLog','${j.id}|${l.id}')">حذف</button></div><div>${esc(logTxt(l).slice(l.d.length+2))}</div>${l.note?`<div class="mut pre">${esc(l.note)}</div>`:''}</div>`).join('')||'<p class="mut">هنوز ثبتی نیست.</p>')}
+function copyJar(id){const j=S.jars.find(x=>x.id==id);go('form',{id:'',pre:{code:nextCode(),date:j.date,sel:Object.assign({},j.sel),vals:Object.assign({},j.vals),note:j.note}})}
+function delJar(id){S.jars=S.jars.filter(j=>j.id!=id);save();delete P[id];pdo('readonly',s=>s.index('jar').getAllKeys(id)).then(ks=>(ks||[]).forEach(k=>pdo('readwrite',s=>s.delete(k)))).catch(()=>{});go('list')}
+function addLog(id){const j=S.jars.find(x=>x.id==id),vals=rd(S.lf,'l_'),note=$('#ln').value;
+if(!note.trim()&&!Object.values(vals).some(Boolean))return;
+j.logs.push({id:uid(),d:$('#ld').value||today(),vals,note});j.logs.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);save();draw()}
+function delLog(a){const[i,l]=a.split('|'),j=S.jars.find(x=>x.id==i);j.logs=j.logs.filter(x=>x.id!=l);save();draw()}
+
+function vPre(){return '<h1>پیش‌فرض‌ها</h1><p class="mut">هر چیزی که تکرار می‌شه (یک کالچر، یک غله، یک فرمول مایع) رو یک بار اینجا بساز و در شیشه‌ها انتخابش کن.</p>'+
+S.cats.map(c=>`<h2>${esc(c.name)}</h2>`+S.presets.filter(p=>p.cat==c.id).map(p=>V.ep==p.id?
+`<div class="card"><input id="en" value="${esc(p.name)}"><textarea id="et">${esc(p.note)}</textarea><button class="pri sm" onclick="savePre('${p.id}')">ذخیره</button></div>`:
+`<div class="card"><b>${esc(p.name)}</b><div class="mut pre">${esc(p.note)}</div><button class="sm" onclick="V.ep='${p.id}';draw()">ویرایش</button><button class="dng sm" onclick="ask(this,'delPre','${p.id}')">حذف</button></div>`).join('')+
+`<div class="card"><input id="pn_${c.id}" placeholder="نام"><textarea id="pt_${c.id}" placeholder="ترکیبات، منشأ، توضیحات"></textarea><button onclick="addPre('${c.id}')">+ افزودن</button></div>`).join('')}
+function addPre(c){const n=$('#pn_'+c).value.trim();if(!n)return;S.presets.push({id:uid(),cat:c,name:n,note:$('#pt_'+c).value});save();draw()}
+function savePre(id){const p=pr(id);p.name=$('#en').value.trim()||p.name;p.note=$('#et').value;V.ep=null;save();draw()}
+function delPre(id){S.presets=S.presets.filter(p=>p.id!=id);save();draw()}
+
+const mv=(j,m,ag,th)=>{const[s,id]=m.split(':');
+if(s=='j'){const v=parseFloat(j.vals[id]);return isNaN(v)?null:v}
+const L=j.logs.map(l=>({d:l.d,v:parseFloat(l.vals[id])})).filter(x=>!isNaN(x.v));if(!L.length)return null;
+if(ag=='last')return L[L.length-1].v;if(ag=='max')return Math.max(...L.map(x=>x.v));if(ag=='min')return Math.min(...L.map(x=>x.v));
+const h=L.find(x=>x.v>=th);return h?Math.round((new Date(h.d)-new Date(j.date))/864e5):null};
+const gv=(j,g)=>{const[s,id]=g.split(':');return s=='c'?(pn(j.sel[id])||'—'):(j.vals[id]||'—')};
+const r2=x=>Math.round(x*100)/100;
+function vCmp(){const C=V.c||(V.c={g:'',m:'',a:'last',t:80});
+const gs=[...S.cats.map(c=>['c:'+c.id,c.name]),...S.jf.map(f=>['f:'+f.id,f.name])];
+const ms=[...S.lf.filter(f=>f.type=='number').map(f=>['l:'+f.id,f.name]),...S.jf.filter(f=>f.type=='number').map(f=>['j:'+f.id,f.name])];
+if(!C.g&&gs[0])C.g=gs[0][0];if(!C.m&&ms[0])C.m=ms[0][0];
+const so=(o,k)=>`<select onchange="V.c.${k}=this.value;draw()">${o.map(x=>`<option value="${x[0]}" ${C[k]==x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`;
+const A=[['last','آخرین مقدار'],['max','بیشترین'],['min','کمترین'],['th','روز تا رسیدن به آستانه']];
+let out='';
+if(C.g&&C.m&&S.jars.length){
+const rows=S.jars.map(j=>({j,g:gv(j,C.g),v:mv(j,C.m,C.a,parseFloat(C.t))})),G={};
+rows.forEach(x=>{(G[x.g]=G[x.g]||[]).push(x)});
+const st=Object.entries(G).map(([k,a])=>{const v=a.map(x=>x.v).filter(x=>x!=null);return{k,n:v.length,N:a.length,mean:v.length?v.reduce((p,q)=>p+q,0)/v.length:null,min:v.length?Math.min(...v):null,max:v.length?Math.max(...v):null}}).sort((a,b)=>(b.mean??-1e9)-(a.mean??-1e9));
+const top=Math.max(...st.map(s=>s.mean||0),1e-9);
+out=`<h2>میانگین هر گروه</h2>`+st.map(s=>`<div class="card"><div class="row"><b>${esc(s.k)}</b><span>${s.mean==null?'—':r2(s.mean)}</span></div><div class="mut">${s.n} از ${s.N} شیشه دارای داده${s.mean==null?'':` · کمترین ${r2(s.min)} · بیشترین ${r2(s.max)}`}</div>${s.mean?`<div class="bar" style="width:${Math.max(2,s.mean/top*100)}%"></div>`:''}</div>`).join('')+
+`<h2>تک‌تک شیشه‌ها</h2><div class="wrap"><table><tr><th>کد</th><th>گروه</th><th>مقدار</th></tr>${rows.sort((a,b)=>(b.v??-1e9)-(a.v??-1e9)).map(x=>`<tr><td>${esc(x.j.code)}</td><td>${esc(x.g)}</td><td>${x.v==null?'—':r2(x.v)}</td></tr>`).join('')}</table></div>`}
+else out='<p class="mut">برای مقایسه، شیشه و ثبت عددی لازمه.</p>';
+return `<h1>مقایسه</h1><label>گروه‌بندی بر اساس</label>${so(gs,'g')}<label>معیار</label>${so(ms,'m')}${C.m[0]=='l'?`<label>نحوه محاسبه</label>${so(A,'a')}`:''}${C.a=='th'&&C.m[0]=='l'?`<label>آستانه<input type="number" value="${C.t}" onchange="V.c.t=this.value;draw()"></label>`:''}`+out}
+
+const fe=(k,t)=>`<h2>${t}</h2>`+S[k].map(f=>`<div class="card row"><span>${esc(f.name)}${f.type?` <span class="mut">(${f.type=='number'?'عدد':'متن'})</span>`:''}</span><button class="dng sm" onclick="ask(this,'delF','${k}|${f.id}')">حذف</button></div>`).join('')+
+`<div class="card"><input id="a_${k}" placeholder="نام">${k=='cats'?'':`<select id="t_${k}"><option value="number">عدد</option><option value="text">متن</option></select>`}<button onclick="addF('${k}')">+ افزودن</button></div>`;
+function addF(k){const n=$('#a_'+k).value.trim();if(!n)return;S[k].push(k=='cats'?{id:uid(),name:n}:{id:uid(),name:n,type:$('#t_'+k).value});save();draw()}
+function delF(a){const[k,id]=a.split('|');S[k]=S[k].filter(f=>f.id!=id);if(k=='cats')S.presets=S.presets.filter(p=>p.cat!=id);save();draw()}
+function csv(){const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+const R=[['کد','تاریخ ثبت',...S.cats.map(c=>c.name),...S.jf.map(f=>f.name),...S.lf.map(f=>f.name),'یادداشت']];
+S.jars.forEach(j=>{const b=[...S.cats.map(c=>pn(j.sel[c.id])),...S.jf.map(f=>j.vals[f.id])];
+if(!j.logs.length)R.push([j.code,'',...b,...S.lf.map(()=>''),j.note]);
+j.logs.forEach(l=>R.push([j.code,l.d,...b,...S.lf.map(f=>l.vals[f.id]),l.note]))});
+return R.map(r=>r.map(q).join(',')).join('\n')}
+function cp(id){const t=$('#'+id);t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}}
+function imp(){try{const o=JSON.parse($('#im').value);if(!o.jars||!o.cats||!o.jf||!o.lf)throw 0;S=o;save();go('list')}catch(e){$('#im').value='';$('#im').placeholder='متن پشتیبان معتبر نیست'}}
+function vSet(){return '<h1>تنظیمات</h1><p class="mut">دسته‌ها و فیلدها رو خودت تعریف کن. اضافه یا حذف کردن فیلد، داده‌های قبلی رو پاک نمی‌کنه.</p>'+
+fe('cats','دسته‌های پیش‌فرض (مثل غله، مایع، ظرف)')+fe('jf','فیلدهای شیشه (یک بار موقع ساخت)')+fe('lf','فیلدهای هر ثبت (به‌روزرسانی‌ها)')+
+`<h2>پشتیبان‌گیری</h2><p class="mut">داده‌ها فقط در همین مرورگر ذخیره می‌شن. مرتب پشتیبان کپی کن و جای امنی (مثلاً Saved Messages تلگرام) بذار. عکس‌ها توی پشتیبان نیستن و فقط در همین مرورگر می‌مونن.</p>
+<textarea id="bk" readonly>${esc(JSON.stringify(S))}</textarea><button onclick="cp('bk')">کپی پشتیبان</button>
+<textarea id="im" placeholder="متن پشتیبان رو اینجا بچسبون"></textarea><button class="dng" onclick="ask(this,'imp')">بازیابی (جایگزین همه داده‌ها)</button>
+<h2>خروجی جدول (CSV)</h2><textarea id="cs" readonly>${esc(csv())}</textarea><button onclick="cp('cs')">کپی جدول</button>`}
+draw();
+</script><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}</script></body></html>
