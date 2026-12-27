@@ -37,7 +37,7 @@ jf:[{id:'moi',name:'رطوبت بستر (٪)',type:'number'},{id:'wt',name:'وز
 lf:[{id:'cov',name:'پوشش میسیلیوم (٪)',type:'number'},{id:'sc',name:'نمره (۱ تا ۱۰)',type:'number'},{id:'tmp',name:'دما (°C)',type:'number'},{id:'yl',name:'وزن محصول (g)',type:'number'},{id:'ct',name:'آلودگی',type:'text'}],jars:[]});
 let S,V={t:'list'};
 try{S=JSON.parse(localStorage.getItem('jr')||'null')}catch(e){S=null}
-if(!S)S=def();
+if(!S)S=def();if(!S.gen)S.gen=[];
 if(!S.jf.some(f=>f.id=='gw')){const i=Math.max(0,S.jf.findIndex(f=>f.id=='moi'));S.jf.splice(i,0,{id:'gw',name:'وزن غله خشک (g)',type:'number'},{id:'lq',name:'حجم مایع (ml)',type:'number'});const w=S.jf.find(f=>f.id=='wt');if(w&&w.name=='وزن اولیه (g)')w.name='وزن شیشه قبل اتوکلاو (g)';if(!S.jf.some(f=>f.id=='wa'))S.jf.push({id:'wa',name:'وزن شیشه بعد اتوکلاو (g)',type:'number'})}
 function calcM(){const g=parseFloat($('#j_gw')&&$('#j_gw').value),l=parseFloat($('#j_lq')&&$('#j_lq').value),m=$('#j_moi');if(m&&g>0&&l>=0)m.value=Math.round(l/(g+l)*1000)/10}
 const save=()=>{try{localStorage.setItem('jr',JSON.stringify(S))}catch(e){}};
@@ -54,14 +54,14 @@ const idb=()=>DB||(DB=new Promise((ok,no)=>{const r=indexedDB.open('jrp',1);r.on
 const pdo=(m,f)=>idb().then(d=>new Promise((ok,no)=>{const t=d.transaction('p',m),q=f(t.objectStore('p'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no()}));
 const shrink=file=>new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.75))};im.onerror=no;im.src=u});
 async function addPh(jar,el){for(const f of el.files){try{const t=f.lastModified||Date.now(),u=await shrink(f);await pdo('readwrite',s=>s.put({id:uid(),jar,d:ld(t),t,u}))}catch(e){}}el.value='';loadPh(jar)}
-async function loadPh(id){try{P[id]=(await pdo('readonly',s=>s.index('jar').getAll(id))||[]).sort((a,b)=>a.t-b.t)}catch(e){P[id]=P[id]||[]}const g=$('#gal');if(g&&V.t=='jar'&&V.id==id)g.innerHTML=gal(id)}
+async function loadPh(id){try{P[id]=(await pdo('readonly',s=>s.index('jar').getAll(id))||[]).sort((a,b)=>a.t-b.t)}catch(e){P[id]=P[id]||[]}const g=$('#gal');if(g&&((V.t=='jar'&&V.id==id)||(V.t=='gjar'&&'g:'+V.id==id)))g.innerHTML=gal(id)}
 async function delPh(a){const[j,p]=a.split('|');try{await pdo('readwrite',s=>s.delete(p))}catch(e){}loadPh(j)}
-function gal(id){const a=P[id]||[],j=S.jars.find(x=>x.id==id);if(!a.length)return '<p class="mut">هنوز عکسی نیست.</p>';const G={};a.forEach(p=>(G[p.d]=G[p.d]||[]).push(p));
+function gal(id){const a=P[id]||[],j=S.jars.find(x=>x.id==id)||S.gen.find(x=>'g:'+x.id==id);if(!a.length)return '<p class="mut">هنوز عکسی نیست.</p>';const G={};a.forEach(p=>(G[p.d]=G[p.d]||[]).push(p));
 return Object.keys(G).sort().reverse().map(d=>`<div class="card"><b>${d}</b> <span class="mut">روز ${Math.round((new Date(d)-new Date(j.date))/864e5)}</span><div>${G[d].map(p=>`<span class="ph"><img src="${p.u}" onclick="this.classList.toggle('big')"><button class="dng sm" onclick="ask(this,'delPh','${id}|${p.id}')">حذف</button></span>`).join('')}</div></div>`).join('')}
-function draw(){$('#app').innerHTML=({list:vList,jar:vJar,form:vForm,presets:vPre,cmp:vCmp,set:vSet})[V.t]()+nav()}
-function go(t,x){V=Object.assign({t},x||{});draw();scrollTo(0,0);if(V.t=='jar')loadPh(V.id)}
-function nav(){const T=[['list','شیشه‌ها'],['presets','پیش‌فرض‌ها'],['cmp','مقایسه'],['set','تنظیمات']];
-return '<nav>'+T.map(t=>`<button class="${V.t==t[0]||((V.t=='jar'||V.t=='form')&&t[0]=='list')?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('')+'</nav>'}
+function draw(){$('#app').innerHTML=({list:vList,jar:vJar,form:vForm,gen:vGen,gform:vGForm,gjar:vGJar,presets:vPre,cmp:vCmp,set:vSet})[V.t]()+nav()}
+function go(t,x){V=Object.assign({t},x||{});draw();scrollTo(0,0);if(V.t=='jar')loadPh(V.id);if(V.t=='gjar')loadPh('g:'+V.id)}
+function nav(){const T=[['list','شیشه‌ها'],['gen','ژنتیک'],['presets','پیش‌فرض‌ها'],['cmp','مقایسه'],['set','تنظیمات']];
+return '<nav>'+T.map(t=>`<button class="${(({jar:'list',form:'list',gform:'gen',gjar:'gen'})[V.t]||V.t)==t[0]?'on':''}" onclick="go('${t[0]}')">${t[1]}</button>`).join('')+'</nav>'}
 function ask(b,fn,a){if(b.dataset.s)window[fn](a);else{b.dataset.s=1;b.textContent='مطمئنی؟'}}
 
 function vList(){const q=(V.q||'').toLowerCase();
@@ -97,6 +97,36 @@ if(!note.trim()&&!Object.values(vals).some(Boolean))return;
 j.logs.push({id:uid(),d:$('#ld').value||today(),vals,note});j.logs.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);save();draw()}
 function delLog(a){const[i,l]=a.split('|'),j=S.jars.find(x=>x.id==i);j.logs=j.logs.filter(x=>x.id!=l);save();draw()}
 
+const gn=id=>(S.gen.find(g=>g.id==id)||{}).name||'';
+const EV=['انتخاب مادر','اسپورپرینت','جدا کردن تک‌اسپور','انتقال به آگار','تست خلوص','کالچر مایع','ذخیره‌سازی','آزمایش کشت'];
+function vGen(){return `<h1>ژنتیک‌ها <small>${S.gen.length}</small></h1><button class="pri" onclick="go('gform',{id:''})">+ ژنتیک جدید</button>`+
+(S.gen.map(g=>{const k=S.gen.filter(x=>x.parent==g.id).length,l=g.events[g.events.length-1];
+return `<div class="card" onclick="go('gjar',{id:'${g.id}'})"><b>${esc(g.name)}</b> <span class="mut">${g.date}</span>${g.parent?`<div class="mut">از: ${esc(gn(g.parent))}</div>`:''}<div class="mut">${k?k+' زیرمجموعه':''}${l?(k?' · ':'')+esc(l.type)+' '+l.d:''}</div></div>`}).join('')||'<p class="mut">هنوز ژنتیکی ثبت نشده. قارچ منتخب رو ثبت کن، بعد هر تک‌اسپور رو به‌عنوان ژنتیک جدید با «مادر» همون قارچ اضافه کن.</p>')}
+function vGForm(){const g=V.id?S.gen.find(x=>x.id==V.id):{name:'',date:today(),origin:'',parent:V.parent||'',note:''};
+return `<h1>${V.id?'ویرایش ژنتیک':'ژنتیک جدید'}</h1><label>نام / کد<input id="gn" value="${esc(g.name)}"></label><label>تاریخ<input id="gd" type="date" value="${g.date}"></label>
+<label>منشأ (از کجا و از کی گرفتی)<input id="gor" value="${esc(g.origin)}"></label>
+<label>مادر (ژنتیک قبلی)<select id="gp"><option value="">—</option>${S.gen.filter(x=>x.id!=V.id).map(x=>`<option value="${x.id}" ${g.parent==x.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+<label>یادداشت<textarea id="gt">${esc(g.note)}</textarea></label><button class="pri" onclick="saveG('${V.id||''}')">ذخیره</button><button onclick="go('${V.id?'gjar':'gen'}',{id:'${V.id||''}'})">انصراف</button>`}
+function saveG(id){const name=$('#gn').value.trim();if(!name){$('#gn').focus();return}
+const o={name,date:$('#gd').value||today(),origin:$('#gor').value,parent:$('#gp').value,note:$('#gt').value};
+if(id)Object.assign(S.gen.find(x=>x.id==id),o);else{id=uid();S.gen.push(Object.assign({id,events:[]},o))}
+save();go('gjar',{id})}
+function vGJar(){const g=S.gen.find(x=>x.id==V.id);if(!g){V={t:'gen'};return vGen()}
+const kids=S.gen.filter(x=>x.parent==g.id);
+return `<button onclick="go('gen')">‹ بازگشت</button><h1>${esc(g.name)}</h1><div class="mut">${g.date} · ${dsince(g.date)} روز پیش</div>
+<div class="card">${g.origin?`<div><span class="mut">منشأ:</span> ${esc(g.origin)}</div>`:''}${g.parent?`<div><span class="mut">مادر:</span> <a href="#" onclick="go('gjar',{id:'${g.parent}'});return false">${esc(gn(g.parent))}</a></div>`:''}${g.note?`<div class="pre">${esc(g.note)}</div>`:''}${!g.origin&&!g.parent&&!g.note?'<div class="mut">—</div>':''}</div>
+${kids.length?`<h2>زیرمجموعه‌ها (${kids.length})</h2>`+kids.map(k=>`<div class="card" onclick="go('gjar',{id:'${k.id}'})"><b>${esc(k.name)}</b> <span class="mut">${k.date}</span></div>`).join(''):''}
+<div><button onclick="go('gform',{id:'${g.id}'})">ویرایش</button><button onclick="go('gform',{id:'',parent:'${g.id}'})">+ زیرمجموعه (مثلاً تک‌اسپور)</button><button class="dng" onclick="ask(this,'delG','${g.id}')">حذف</button></div>
+<h2>ثبت رویداد</h2><div class="card"><label>تاریخ<input id="ed" type="date" value="${today()}"></label>
+<label>نوع<input id="et2" list="evl" placeholder="مثلاً اسپورپرینت"><datalist id="evl">${EV.map(e=>`<option value="${e}">`).join('')}</datalist></label>
+<label>توضیح<textarea id="ex"></textarea></label><button class="pri" onclick="addEv('${g.id}')">افزودن</button></div>
+<h2>عکس‌ها</h2><button class="pri" onclick="this.nextElementSibling.click()">+ افزودن عکس</button><input type="file" accept="image/*" multiple hidden onchange="addPh('g:${g.id}',this)"><div class="mut">تاریخ هر عکس خودکار ثبت می‌شه.</div><div id="gal">${gal('g:'+g.id)}</div>
+<h2>داستان</h2>`+([...g.events].reverse().map(e=>`<div class="card"><div class="row"><b>${esc(e.type||'—')}</b><span class="mut">${e.d}</span><button class="dng sm" onclick="ask(this,'delEv','${g.id}|${e.id}')">حذف</button></div>${e.text?`<div class="pre">${esc(e.text)}</div>`:''}</div>`).join('')||'<p class="mut">هنوز رویدادی نیست.</p>')}
+function addEv(id){const g=S.gen.find(x=>x.id==id),t=$('#et2').value.trim(),x=$('#ex').value;if(!t&&!x.trim())return;
+g.events.push({id:uid(),d:$('#ed').value||today(),type:t,text:x});g.events.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);save();draw()}
+function delEv(a){const[i,e]=a.split('|'),g=S.gen.find(x=>x.id==i);g.events=g.events.filter(x=>x.id!=e);save();draw()}
+function delG(id){S.gen=S.gen.filter(g=>g.id!=id);S.gen.forEach(g=>{if(g.parent==id)g.parent=''});save();delete P['g:'+id];
+pdo('readonly',s=>s.index('jar').getAllKeys('g:'+id)).then(ks=>(ks||[]).forEach(k=>pdo('readwrite',s=>s.delete(k)))).catch(()=>{});go('gen')}
 function vPre(){return '<h1>پیش‌فرض‌ها</h1><p class="mut">هر چیزی که تکرار می‌شه (یک کالچر، یک غله، یک فرمول مایع) رو یک بار اینجا بساز و در شیشه‌ها انتخابش کن.</p>'+
 S.cats.map(c=>`<h2>${esc(c.name)}</h2>`+S.presets.filter(p=>p.cat==c.id).map(p=>V.ep==p.id?
 `<div class="card"><input id="en" value="${esc(p.name)}"><textarea id="et">${esc(p.note)}</textarea><button class="pri sm" onclick="savePre('${p.id}')">ذخیره</button></div>`:
@@ -141,7 +171,7 @@ if(!j.logs.length)R.push([j.code,'',...b,...S.lf.map(()=>''),j.note]);
 j.logs.forEach(l=>R.push([j.code,l.d,...b,...S.lf.map(f=>l.vals[f.id]),l.note]))});
 return R.map(r=>r.map(q).join(',')).join('\n')}
 function cp(id){const t=$('#'+id);t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}}
-function imp(){try{const o=JSON.parse($('#im').value);if(!o.jars||!o.cats||!o.jf||!o.lf)throw 0;S=o;save();go('list')}catch(e){$('#im').value='';$('#im').placeholder='متن پشتیبان معتبر نیست'}}
+function imp(){try{const o=JSON.parse($('#im').value);if(!o.jars||!o.cats||!o.jf||!o.lf)throw 0;S=o;if(!S.gen)S.gen=[];save();go('list')}catch(e){$('#im').value='';$('#im').placeholder='متن پشتیبان معتبر نیست'}}
 function vSet(){return '<h1>تنظیمات</h1><p class="mut">دسته‌ها و فیلدها رو خودت تعریف کن. اضافه یا حذف کردن فیلد، داده‌های قبلی رو پاک نمی‌کنه.</p>'+
 fe('cats','دسته‌های پیش‌فرض (مثل غله، مایع، ظرف)')+fe('jf','فیلدهای شیشه (یک بار موقع ساخت)')+fe('lf','فیلدهای هر ثبت (به‌روزرسانی‌ها)')+
 `<h2>پشتیبان‌گیری</h2><p class="mut">داده‌ها فقط در همین مرورگر ذخیره می‌شن. مرتب پشتیبان کپی کن و جای امنی (مثلاً Saved Messages تلگرام) بذار. عکس‌ها توی پشتیبان نیستن و فقط در همین مرورگر می‌مونن.</p>
